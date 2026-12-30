@@ -49,45 +49,60 @@ Toutes les personnes qui utilisent cette adresse voient et modifient la **même*
 ## Accès pour des personnes qui ne sont pas sur le même réseau
 
 Par défaut, une adresse locale (`192.168.x.x`) ne fonctionne pas depuis l'extérieur du réseau.  
-Pour donner accès à des personnes hors du réseau, le plus simple est d'utiliser un **tunnel sécurisé** vers votre application.
+Pour donner accès à des personnes hors du réseau, utilisez un **tunnel ngrok** vers votre application.
 
-### Option simple (recommandée) : tunnel avec ngrok
+### Installation / configuration de ngrok (à faire une seule fois)
 
-1. Lancez l'application sur l'ordinateur hôte :
+`ngrok` est déjà installé sur cet ordinateur. Il reste à ajouter votre authtoken :
 
-   ```bash
-   python app.py
+1. Créez un compte gratuit : https://dashboard.ngrok.com/signup
+2. Copiez votre authtoken : https://dashboard.ngrok.com/get-started/your-authtoken
+3. Dans un terminal, lancez :
+
+   ```powershell
+   ngrok config add-authtoken VOTRE_TOKEN
    ```
 
-2. (Optionnel mais recommandé) Ajoutez un mot de passe avant de lancer :
+### Partage avec ngrok
 
-   **PowerShell (Windows)**
+Un script est fourni : `lancer_partage.ps1`.
+
+1. Ouvrez PowerShell dans le dossier du projet
+2. Lancez :
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\lancer_partage.ps1
+   ```
+
+3. Le script démarre l'application puis affiche un lien public du type `https://....ngrok-free.app`
+4. Partagez ce lien aux personnes hors du réseau (elles accèdent à la même base `inventory.db`)
+
+Le script vous demandera un mot de passe (recommandé). Pour arrêter : `Ctrl+C`.
+
+### Option manuelle (ngrok)
+
+1. Si le serveur local n'est pas déjà lancé :
+
    ```powershell
    $env:APP_PASSWORD="votre-mot-de-passe"
    python app.py
    ```
 
-   **CMD (Windows)**
-   ```bat
-   set APP_PASSWORD=votre-mot-de-passe
-   python app.py
-   ```
+2. Dans un autre terminal :
 
-3. Dans un autre terminal, lancez un tunnel vers le port 5000 (après installation de ngrok) :
-
-   ```bash
+   ```powershell
    ngrok http 5000
    ```
 
-4. ngrok affichera une URL publique (ex. `https://...ngrok-free.app`).  
-   Partagez cette URL aux personnes hors du réseau.
+3. Partagez l'URL `https://....ngrok-free.app` affichée par ngrok.
 
 ### Sécurité (important)
 
 - Mettez un mot de passe (`APP_PASSWORD`) si l'application est accessible depuis Internet.
 - Ne partagez le lien qu'aux personnes concernées.
-- L'ordinateur hôte doit rester allumé.
-- Cette solution est pratique pour un petit usage. Pour un usage plus durable, il vaut mieux héberger l'app sur un serveur.
+- L'ordinateur hôte doit rester allumé (l'app + le tunnel doivent tourner).
+- Le lien ngrok gratuit change à chaque lancement.
+- Cette solution est pratique pour un petit usage. Pour un accès permanent, il vaut mieux héberger l'app sur un serveur ou utiliser un plan ngrok avec domaine fixe.
 
 ## Utilisation locale en ligne de commande
 
