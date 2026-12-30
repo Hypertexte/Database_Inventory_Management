@@ -1,12 +1,15 @@
+import base64
 import html
+import os
 import socket
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import database
 
-HOST = "0.0.0.0"
-PORT = 5000
+HOST = os.environ.get("HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", "5000"))
+APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 
 
 def escape(value):
@@ -494,7 +497,39 @@ def get_form_data(handler):
 
 
 class InventoryHandler(BaseHTTPRequestHandler):
+    def is_authorized(self):
+        if not APP_PASSWORD:
+            return True
+
+        auth_header = self.headers.get("Authorization", "")
+        if not auth_header.startswith("Basic "):
+            return False
+
+        encoded = auth_header.split(" ", 1)[1].strip()
+        try:
+            decoded = base64.b64decode(encoded).decode("utf-8")
+        except Exception:
+            return False
+
+        if ":" not in decoded:
+            return False
+
+        _, password = decoded.split(":", 1)
+        return password == APP_PASSWORD
+
+    def ask_auth(self):
+        content = b"Authentification requise."
+        self.send_response(401)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("WWW-Authenticate", 'Basic realm="Inventaire"')
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
     def do_GET(self):
+        if not self.is_authorized():
+            self.ask_auth()
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         query = parse_qs(parsed.query)
@@ -558,6 +593,10 @@ class InventoryHandler(BaseHTTPRequestHandler):
             self.send_html(page("Introuvable", "<p>Page introuvable.</p>"), status=404)
 
     def do_POST(self):
+        if not self.is_authorized():
+            self.ask_auth()
+            return
+
         parsed = urlparse(self.path)
         path = parsed.path
         form = get_form_data(self)
@@ -702,9 +741,13 @@ def run():
     print("=" * 50)
     print("Serveur démarré sur cet ordinateur.")
     print(f"Accès local :   http://localhost:{PORT}")
-    print(f"Accès réseau :  http://{local_ip}:{PORT}")
+    print(f"Accès réseau local : http://{local_ip}:{PORT}")
+    if APP_PASSWORD:
+        print("Protection par mot de passe : activée (APP_PASSWORD).")
+    else:
+        print("Protection par mot de passe : désactivée.")
     print()
-    print("Partagez l'adresse réseau avec les personnes sur le même réseau.")
+    print("Pour un accès hors du réseau local, utilisez un tunnel (ex. ngrok) ou un hébergement.")
     print("Appuyez sur Ctrl+C pour arrêter le serveur.")
     print("=" * 50)
 

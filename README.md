@@ -21,7 +21,7 @@ Deux modes d'utilisation sont possibles :
 
 Aucune bibliothèque externe n'est nécessaire.
 
-## Utilisation partagée (plusieurs téléphones/ordinateurs, même base de données)
+## Utilisation partagée (même réseau local, même base de données)
 
 1. Placez ce dossier sur **un ordinateur** (l'hôte/serveur).
 2. Sur cet ordinateur, ouvrez un terminal dans le dossier puis lancez :
@@ -45,6 +45,49 @@ Toutes les personnes qui utilisent cette adresse voient et modifient la **même*
 - Tous les appareils doivent être sur le même réseau local.
 - Le pare-feu Windows peut demander d'autoriser Python/l'accès réseau la première fois (à autoriser sur un réseau privé).
 - SQLite convient bien à un petit usage d'équipe.
+
+## Accès pour des personnes qui ne sont pas sur le même réseau
+
+Par défaut, une adresse locale (`192.168.x.x`) ne fonctionne pas depuis l'extérieur du réseau.  
+Pour donner accès à des personnes hors du réseau, le plus simple est d'utiliser un **tunnel sécurisé** vers votre application.
+
+### Option simple (recommandée) : tunnel avec ngrok
+
+1. Lancez l'application sur l'ordinateur hôte :
+
+   ```bash
+   python app.py
+   ```
+
+2. (Optionnel mais recommandé) Ajoutez un mot de passe avant de lancer :
+
+   **PowerShell (Windows)**
+   ```powershell
+   $env:APP_PASSWORD="votre-mot-de-passe"
+   python app.py
+   ```
+
+   **CMD (Windows)**
+   ```bat
+   set APP_PASSWORD=votre-mot-de-passe
+   python app.py
+   ```
+
+3. Dans un autre terminal, lancez un tunnel vers le port 5000 (après installation de ngrok) :
+
+   ```bash
+   ngrok http 5000
+   ```
+
+4. ngrok affichera une URL publique (ex. `https://...ngrok-free.app`).  
+   Partagez cette URL aux personnes hors du réseau.
+
+### Sécurité (important)
+
+- Mettez un mot de passe (`APP_PASSWORD`) si l'application est accessible depuis Internet.
+- Ne partagez le lien qu'aux personnes concernées.
+- L'ordinateur hôte doit rester allumé.
+- Cette solution est pratique pour un petit usage. Pour un usage plus durable, il vaut mieux héberger l'app sur un serveur.
 
 ## Utilisation locale en ligne de commande
 
