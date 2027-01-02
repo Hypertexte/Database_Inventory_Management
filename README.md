@@ -14,6 +14,9 @@ Deux modes d'utilisation sont possibles :
 - `main.py` — application en ligne de commande
 - `database.py` — fonctions de base de données (création, ajout, recherche, modification, suppression)
 - `inventory.db` — base de données SQLite (créée automatiquement au premier lancement)
+- `serveur.log` — journal des requêtes et des erreurs de `app.py`
+- `lancer_partage.ps1` — lance le serveur en arrière-plan puis le tunnel ngrok
+- `arreter_serveur.ps1` — arrête le serveur et ngrok
 
 ## Prérequis
 
@@ -74,10 +77,17 @@ Un script est fourni : `lancer_partage.ps1`.
    powershell -ExecutionPolicy Bypass -File .\lancer_partage.ps1
    ```
 
-3. Le script démarre l'application puis affiche un lien public du type `https://....ngrok-free.app`
+3. Le script démarre l'application **en arrière-plan** (elle continue de tourner même si vous fermez la fenêtre) puis affiche un lien public du type `https://....ngrok-free.dev`
 4. Partagez ce lien aux personnes hors du réseau (elles accèdent à la même base `inventory.db`)
 
-Le script vous demandera un mot de passe (recommandé). Pour arrêter : `Ctrl+C`.
+Le script vous demandera un mot de passe (laisser vide pour aucun ; un mot de passe est recommandé sur Internet).  
+Pour arrêter le serveur et ngrok :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\arreter_serveur.ps1
+```
+
+En cas de problème, les erreurs et l'historique des requêtes sont écrits dans `serveur.log`.
 
 ### Option manuelle (ngrok)
 
@@ -91,10 +101,10 @@ Le script vous demandera un mot de passe (recommandé). Pour arrêter : `Ctrl+C`
 2. Dans un autre terminal :
 
    ```powershell
-   ngrok http 5000
+   ngrok http 127.0.0.1:5000
    ```
 
-3. Partagez l'URL `https://....ngrok-free.app` affichée par ngrok.
+3. Partagez l'URL `https://....ngrok-free.dev` affichée par ngrok.
 
 ### Sécurité (important)
 

@@ -1,8 +1,10 @@
 import base64
+import datetime
 import html
 import os
 import socket
 import sys
+import traceback
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -17,6 +19,19 @@ except Exception:
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "5000"))
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
+LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "serveur.log")
+
+
+def log_event(level, message, error_trace=""):
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = f"[{timestamp}] [{level}] {message}\n"
+    if error_trace:
+        line += error_trace + "\n"
+    try:
+        with open(LOG_FILE, "a", encoding="utf-8") as log:
+            log.write(line)
+    except Exception:
+        pass
 
 
 def escape(value):
@@ -504,6 +519,22 @@ def get_form_data(handler):
 
 
 class InventoryHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.safe_handle(self.handle_get)
+
+    def do_POST(self):
+        self.safe_handle(self.handle_post)
+
+    def safe_handle(self, handler):
+        try:
+            handler()
+        except Exception:
+            log_event("ERREUR", f"{self.command} {self.path}", traceback.format_exc())
+            try:
+                self.send_html(page("Erreur", "<p>Une erreur est survenue. Consultez serveur.log.</p>"), status=500)
+            except Exception:
+                pass
+
     def is_authorized(self):
         if not APP_PASSWORD:
             return True
@@ -533,7 +564,7 @@ class InventoryHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
-    def do_GET(self):
+    def handle_get(self):
         if not self.is_authorized():
             self.ask_auth()
             return
@@ -599,7 +630,7 @@ class InventoryHandler(BaseHTTPRequestHandler):
         else:
             self.send_html(page("Introuvable", "<p>Page introuvable.</p>"), status=404)
 
-    def do_POST(self):
+    def handle_post(self):
         if not self.is_authorized():
             self.ask_auth()
             return
@@ -735,13 +766,16 @@ class InventoryHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, format, *args):
-        print(f"[{self.log_date_time_string()}] {self.address_string()} - {format % args}")
+        message = f"[{self.log_date_time_string()}] {self.address_string()} - {format % args}"
+        print(message)
+        log_event("REQ", message)
 
 
 def run():
     database.init_db()
     server = HTTPServer((HOST, PORT), InventoryHandler)
     local_ip = get_local_ip()
+    log_event("INFO", f"Demarrage du serveur sur {HOST}:{PORT}")
 
     print("=" * 50)
     print("Gestion d'inventaire du laboratoire (Web)")
@@ -762,9 +796,14 @@ def run():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nServeur arrêté.")
+        log_event("INFO", "Arret du serveur (Ctrl+C)")
     finally:
         server.server_close()
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except Exception:
+        log_event("FATAL", "Arret inattendu du serveur", traceback.format_exc())
+        raise
